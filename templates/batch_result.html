@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Processing Complete - HVAC Prediction</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 40px auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .back-btn {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .success-icon {
+            font-size: 5em;
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            color: #1a202c;
+            font-size: 2em;
+            margin-bottom: 25px;
+        }
+
+        .file-info {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 30px 0;
+            text-align: left;
+        }
+
+        .file-info h3 {
+            color: #667eea;
+            font-size: 1.3em;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            color: #4a5568;
+            font-weight: 500;
+        }
+
+        .info-value {
+            color: #1a202c;
+            font-weight: 600;
+        }
+
+        .download-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+            padding: 18px 50px;
+            border-radius: 8px;
+            font-size: 1.2em;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 25px rgba(72, 187, 120, 0.4);
+        }
+
+        .actions {
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .secondary-btn {
+            display: inline-block;
+            background: #edf2f7;
+            color: #2d3748;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .secondary-btn:hover {
+            background: #e2e8f0;
+            transform: translateY(-2px);
+        }
+
+        .columns-added {
+            background: #c6f6d5;
+            border-left: 4px solid #48bb78;
+            padding: 20px;
+            margin: 25px 0;
+            border-radius: 8px;
+            text-align: left;
+        }
+
+        .columns-added h4 {
+            color: #22543d;
+            margin-bottom: 12px;
+            font-size: 1.1em;
+        }
+
+        .columns-added ul {
+            color: #2f855a;
+            margin-left: 20px;
+            line-height: 1.8;
+        }
+
+        .columns-added code {
+            background: #f0fff4;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-btn">← Back to Home</a>
+        
+        <div class="header">
+            <h1>✅ Processing Complete!</h1>
+        </div>
+
+        <div class="card">
+            <div class="success-icon">🎉</div>
+            <h2>Your file has been processed successfully</h2>
+
+            <div class="file-info">
+                <h3>📄 Processed File: {{ original_filename }}</h3>
+                <div class="info-row">
+                    <span class="info-label">Original File</span>
+                    <span class="info-value">{{ original_filename }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Total Records Processed</span>
+                    <span class="info-value">{{ total_records }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Output File</span>
+                    <span class="info-value">{{ filename }}</span>
+                </div>
+            </div>
+
+            <div class="columns-added">
+                <h4>📊 Columns Added to Your File:</h4>
+                <ul>
+                    <li><code>sensor_temp_failure</code> & <code>sensor_temp_confidence</code></li>
+                    <li><code>sensor_pressure_failure</code> & <code>sensor_pressure_confidence</code></li>
+                    <li><code>sensor_humidity_failure</code> & <code>sensor_humidity_confidence</code></li>
+                    <li><code>equipment_failure</code> & <code>equipment_confidence</code></li>
+                    <li><code>system_failure</code> & <code>system_confidence</code></li>
+                </ul>
+            </div>
+
+            <a href="{{ download_path }}" class="download-btn">
+                ⬇️ Download Processed File
+            </a>
+
+            <div class="actions">
+                <a href="/batch" class="secondary-btn">Upload Another File</a>
+                <a href="/single" class="secondary-btn">Try Single Prediction</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

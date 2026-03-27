@@ -1,0 +1,16 @@
+{
+  "sequence_length": 48,
+  "forecast_horizon": 12,
+  "features": [
+    "sensor_temp",
+    "sensor_pressure",
+    "sensor_humidity"
+  ],
+  "labels": [
+    "sensor_temp_failure",
+    "sensor_pressure_failure",
+    "sensor_humidity_failure"
+  ],
+  "model_type": "LSTM",
+  "trained_date": "2026-01-21T00:31:09.218824"
+}

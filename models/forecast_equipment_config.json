@@ -1,0 +1,16 @@
+{
+  "sequence_length": 48,
+  "forecast_horizon": 12,
+  "features": [
+    "sensor_temp",
+    "sensor_pressure",
+    "sensor_humidity",
+    "runtime_hours",
+    "load_factor"
+  ],
+  "labels": [
+    "equipment_failure"
+  ],
+  "model_type": "GRU",
+  "trained_date": "2026-01-21T11:40:49.346684"
+}

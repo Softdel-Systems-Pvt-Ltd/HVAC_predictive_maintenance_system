@@ -1,0 +1,18 @@
+{
+  "sequence_length": 48,
+  "forecast_horizon": 12,
+  "features": [
+    "sensor_temp",
+    "sensor_pressure",
+    "sensor_humidity",
+    "runtime_hours",
+    "load_factor",
+    "zone_temp_avg",
+    "zone_humidity_avg"
+  ],
+  "labels": [
+    "hvac_failure"
+  ],
+  "model_type": "CNN-LSTM",
+  "trained_date": "2026-01-21T11:50:46.918908"
+}

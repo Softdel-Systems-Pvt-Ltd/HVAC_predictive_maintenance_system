@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head><title>Prediction Result</title>
+<link href="https://fonts.googleapis.com/css?family=Roboto:400,700&display=swap" rel="stylesheet">
+<style>
+  body {
+    font-family: 'Roboto', Arial, sans-serif;
+    background: linear-gradient(120deg, #f8fafc 0%, #e0e7ef 100%);
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+  }
+  .container {
+    max-width: 900px;
+    margin: 40px auto;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    padding: 32px 40px 24px 40px;
+  }
+  h2 {
+    color: #2b4162;
+    font-weight: 700;
+    margin-bottom: 12px;
+    letter-spacing: 1px;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin-bottom: 28px;
+  }
+  ul li {
+    font-size: 1.1em;
+    margin-bottom: 6px;
+    color: #34495e;
+    padding: 6px 0 6px 0;
+  }
+  .highlight {
+    color: #d7263d;
+    font-weight: bold;
+    background: #ffeaea;
+    border-radius: 6px;
+    padding: 2px 8px;
+  }
+  a {
+    display: inline-block;
+    margin-top: 24px;
+    text-decoration: none;
+    color: #fff;
+    background: #2b4162;
+    padding: 10px 28px;
+    border-radius: 8px;
+    font-weight: 700;
+    transition: background 0.2s;
+  }
+  a:hover {
+    background: #1a2639;
+  }
+  /* Table Styling (if you uncomment it) */
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: 18px;
+    background: #f9fbfd;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(44,62,80,0.07);
+  }
+  th, td {
+    border: 1px solid #e0e7ef;
+    padding: 10px 8px;
+    text-align: center;
+    font-size: 1em;
+  }
+  tr.sensor-failure {
+    background-color: #ffeaea;
+    color: #d7263d;
+    font-weight: bold;
+  }
+  th {
+    background-color: #e0e7ef;
+    color: #2b4162;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+<h2>Predicted Failure Probabilities</h2>
+<ul>
+    <li>Sensor(s) with Failure: <span class="highlight">
+        {% if failed_sensors|length > 1 %}
+            Multiple sensors failing: {{ failed_sensors|join(', ') }}
+        {% elif failed_sensors|length == 1 %}
+            {{ failed_sensors[0] }}
+        {% else %}
+            None
+        {% endif %}
+    </span></li>
+    <li>Equipment Level: <span class="highlight">{{ equip_pred }}</span></li>
+    <li>HVAC System Level: <span class="highlight">{{ sys_pred }}</span></li>
+    <li>Sensor Model Accuracy: <span class="highlight">{{ sensor_accuracy if sensor_accuracy is not none else 'N/A' }}</span></li>
+    <li>Equipment Model Accuracy: <span class="highlight">{{ equip_accuracy if equip_accuracy is not none else 'N/A' }}</span></li>
+    <li>System Model Accuracy: <span class="highlight">{{ sys_accuracy if sys_accuracy is not none else 'N/A' }}</span></li>
+</ul>
+<!-- 
+<h3>Sensor Data Table</h3>
+<table>
+  <tr>
+    <th>Sensor Temp (°C)</th>
+    <th>Sensor Pressure (bar)</th>
+    <th>Sensor Humidity (%)</th>
+    <th>Runtime Hours</th>
+    <th>Load Factor</th>
+    <th>Zone Temp Avg (°C)</th>
+    <th>Zone Humidity Avg (%)</th>
+    <th>Sensor Failure</th>
+    <th>Equipment Failure</th>
+    <th>HVAC Failure</th>
+  </tr>
+  {% for row in data %}
+  {% if row.sensor_failure == 1 %}
+  <tr class="sensor-failure">
+    <td>{{ row.sensor_temp }}</td>
+    <td>{{ row.sensor_pressure }}</td>
+    <td>{{ row.sensor_humidity }}</td>
+    <td>{{ row.runtime_hours }}</td>
+    <td>{{ row.load_factor }}</td>
+    <td>{{ row.zone_temp_avg }}</td>
+    <td>{{ row.zone_humidity_avg }}</td>
+    <td>{{ row.sensor_failure }}</td>
+    <td>{{ row.equipment_failure }}</td>
+    <td>{{ row.hvac_failure }}</td>
+  </tr>
+  {% endif %}
+  {% endfor %}
+</table> -->
+
+<a href="/">Back</a>
+</div>
+</body>
+</html>

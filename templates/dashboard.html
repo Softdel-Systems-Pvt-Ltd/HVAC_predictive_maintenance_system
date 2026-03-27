@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HVAC System Dashboard - Real-Time Monitoring</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.98);
+            padding: 1.5rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .header h1 {
+            color: #1e3c72;
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .nav-btn {
+            padding: 0.5rem 1.5rem;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .refresh-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: #f0f4f8;
+            border-radius: 5px;
+            font-size: 0.85rem;
+        }
+
+        .refresh-indicator.active {
+            background: #e8f5e9;
+        }
+
+        .pulse {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4caf50;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        /* Status Cards */
+        .status-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .status-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 12px rgba(0,0,0,0.15);
+        }
+
+        .status-card h3 {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 0.5rem 0;
+        }
+
+        .status-subtitle {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .status-normal { color: #4caf50; }
+        .status-warning { color: #ff9800; }
+        .status-critical { color: #f44336; }
+        .status-info { color: #2196f3; }
+
+        /* Chart Containers */
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-container h2 {
+            color: #1e3c72;
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+            margin-top: 1rem;
+        }
+
+        .chart-wrapper-tall {
+            height: 400px;
+        }
+
+        /* Alerts Section */
+        .alerts-section {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            margin-bottom: 1.5rem;
+        }
+
+        .alert-item {
+            display: flex;
+            gap: 1rem;
+            padding: 1rem;
+            margin: 0.5rem 0;
+            border-radius: 8px;
+            border-left: 4px solid;
+            transition: all 0.3s;
+        }
+
+        .alert-item:hover {
+            transform: translateX(5px);
+        }
+
+        .alert-critical {
+            background: #ffebee;
+            border-color: #f44336;
+        }
+
+        .alert-high {
+            background: #fff3e0;
+            border-color: #ff9800;
+        }
+
+        .alert-medium {
+            background: #fff8e1;
+            border-color: #ffc107;
+        }
+
+        .alert-low {
+            background: #e8f5e9;
+            border-color: #4caf50;
+        }
+
+        .alert-info {
+            background: #e3f2fd;
+            border-color: #2196f3;
+        }
+
+        .alert-icon {
+            font-size: 1.5rem;
+            margin-top: 0.2rem;
+        }
+
+        .alert-content {
+            flex: 1;
+        }
+
+        .alert-title {
+            font-weight: bold;
+            margin-bottom: 0.3rem;
+        }
+
+        .alert-message {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .alert-time {
+            font-size: 0.8rem;
+            color: #999;
+            margin-top: 0.3rem;
+        }
+
+        /* System Health Grid */
+        .health-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .health-item {
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid;
+        }
+
+        .health-item h4 {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 0.5rem;
+        }
+
+        .health-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 0.3rem;
+        }
+
+        .health-status {
+            font-size: 0.8rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 3px;
+            display: inline-block;
+            font-weight: 500;
+        }
+
+        .status-operational {
+            background: #4caf50;
+            color: white;
+        }
+
+        .status-degraded {
+            background: #ff9800;
+            color: white;
+        }
+
+        .status-failure {
+            background: #f44336;
+            color: white;
+        }
+
+        /* Loading State */
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #666;
+        }
+
+        .loading-spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Recent Activity */
+        .activity-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .activity-item {
+            padding: 0.8rem;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-text {
+            font-size: 0.9rem;
+        }
+
+        .activity-time {
+            font-size: 0.8rem;
+            color: #999;
+        }
+
+        /* Model Status Indicators */
+        .model-status {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-top: 1rem;
+        }
+
+        .model-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: #f8f9fa;
+            border-radius: 5px;
+            font-size: 0.85rem;
+        }
+
+        .indicator-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .indicator-active {
+            background: #4caf50;
+        }
+
+        .indicator-inactive {
+            background: #f44336;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .health-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-wrapper {
+                height: 250px;
+            }
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin: 1rem 0;
+        }
+
+        .analyze-btn {
+            padding: 0.8rem 2rem;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 1rem;
+            transition: all 0.3s;
+        }
+
+        .analyze-btn:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+        }
+
+        .analyze-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>
+            <span>📊</span>
+            HVAC System Dashboard
+        </h1>
+        <div class="header-actions">
+            <div class="refresh-indicator" id="refreshIndicator">
+                <div class="pulse"></div>
+                <span id="lastUpdate">Loading...</span>
+            </div>
+            <a href="/" class="nav-btn">🏠 Home</a>
+            <button class="nav-btn" onclick="refreshDashboard()">🔄 Refresh</button>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Status Overview Cards -->
+        <div class="dashboard-grid" id="statusCards">
+            <div class="status-card">
+                <h3>System Status</h3>
+                <div class="status-value status-info" id="systemStatus">
+                    --
+                </div>
+                <div class="status-subtitle">Overall Health</div>
+            </div>
+
+            <div class="status-card">
+                <h3>Failure Risk</h3>
+                <div class="status-value status-normal" id="failureRisk">
+                    --
+                </div>
+                <div class="status-subtitle" id="riskLevel">No analysis yet</div>
+            </div>
+
+            <div class="status-card">
+                <h3>Anomalies Detected</h3>
+                <div class="status-value status-normal" id="anomalyCount">
+                    --
+                </div>
+                <div class="status-subtitle" id="anomalyPercent">No analysis yet</div>
+            </div>
+
+            <div class="status-card">
+                <h3>Remaining Useful Life</h3>
+                <div class="status-value status-info" id="rulValue">
+                    --
+                </div>
+                <div class="status-subtitle" id="rulStatus">No analysis yet</div>
+            </div>
+        </div>
+
+        <!-- Model Status -->
+        <div class="chart-container">
+            <h2>🤖 AI Models Status</h2>
+            <div class="model-status">
+                <div class="model-indicator">
+                    <div class="indicator-dot {{ 'indicator-active' if models_status.anomaly_detector else 'indicator-inactive' }}"></div>
+                    <span>Anomaly Detector</span>
+                </div>
+                <div class="model-indicator">
+                    <div class="indicator-dot {{ 'indicator-active' if models_status.lstm_predictor else 'indicator-inactive' }}"></div>
+                    <span>LSTM Predictor</span>
+                </div>
+                <div class="model-indicator">
+                    <div class="indicator-dot {{ 'indicator-active' if models_status.scaler else 'indicator-inactive' }}"></div>
+                    <span>Data Scaler</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload Data Section -->
+        <div class="chart-container" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <h2 style="color: white;">📤 Upload New HVAC Data</h2>
+            <div style="padding: 1rem 0;">
+                <form id="uploadForm" enctype="multipart/form-data" style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+                        <input type="file" id="fileInput" name="file" accept=".csv" 
+                               style="flex: 1; min-width: 250px; padding: 0.75rem; border-radius: 5px; border: 2px solid white; background: rgba(255,255,255,0.9); cursor: pointer;">
+                        <button type="submit" class="analyze-btn" style="background: white; color: #667eea; font-weight: bold; min-width: 150px;">
+                            📤 Upload & Analyze
+                        </button>
+                    </div>
+                    <div id="uploadStatus" style="padding: 0.5rem; border-radius: 5px; background: rgba(255,255,255,0.1); display: none;">
+                        <p id="uploadMessage" style="margin: 0;"></p>
+                    </div>
+                </form>
+                <p style="margin-top: 0.75rem; font-size: 0.9rem; opacity: 0.9;">
+                    📁 Upload CSV file with HVAC sensor data (Timestamp, Temperature, Humidity, Power, etc.)
+                </p>
+            </div>
+        </div>
+
+        <!-- Main Charts Row -->
+        <div class="chart-container">
+            <h2>📈 Failure Probability Trend (24-Hour Forecast)</h2>
+            <div class="chart-wrapper">
+                <canvas id="failureTrendChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Alerts Section -->
+        <div class="alerts-section">
+            <h2>🔔 Active Alerts & Recommendations</h2>
+            <div id="alertsList">
+                <div class="no-data">
+                    <p><strong>No analysis performed yet</strong></p>
+                    <p>Upload HVAC data above or click the button below to analyze your most recent uploaded data</p>
+                    <button class="analyze-btn" onclick="analyzeData()">🔍 Analyze Latest Data</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Equipment Health -->
+        <div class="chart-container">
+            <h2>⚙️ Multi-Horizon Risk Forecast</h2>
+            <div class="chart-wrapper">
+                <canvas id="horizonChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Component Health Grid -->
+        <div class="chart-container">
+            <h2>🔧 System Components Health</h2>
+            <div class="health-grid" id="healthGrid">
+                <div class="no-data">
+                    <p>Upload data to view component health</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Anomaly Distribution -->
+        <div class="chart-container">
+            <h2>🎯 Anomaly Score Distribution</h2>
+            <div class="chart-wrapper">
+                <canvas id="anomalyChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="chart-container">
+            <h2>📋 Recent Analysis Activity</h2>
+            <div class="activity-list" id="activityList">
+                <div class="no-data">Loading recent activity...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let charts = {};
+        let analysisData = null;
+        let statsData = null;
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Dashboard initializing...');
+            initCharts();
+            loadDashboardData();
+            
+            // Auto-refresh every 30 seconds
+            setInterval(loadDashboardData, 30000);
+            
+            // Setup upload form handler
+            document.getElementById('uploadForm').addEventListener('submit', handleFileUpload);
+        });
+
+        // Initialize all charts
+        function initCharts() {
+            // Failure Trend Chart
+            const failureTrendCtx = document.getElementById('failureTrendChart').getContext('2d');
+            charts.failureTrend = new Chart(failureTrendCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Failure Probability (%)',
+                        data: [],
+                        borderColor: '#f44336',
+                        backgroundColor: 'rgba(244, 67, 54, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Probability (%)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Time (Hours Ahead)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Multi-Horizon Chart
+            const horizonCtx = document.getElementById('horizonChart').getContext('2d');
+            charts.horizon = new Chart(horizonCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Failure Risk (%)',
+                        data: [],
+                        backgroundColor: [
+                            'rgba(76, 175, 80, 0.8)',   // 1h
+                            'rgba(255, 193, 7, 0.8)',   // 3h
+                            'rgba(255, 152, 0, 0.8)',   // 6h
+                            'rgba(244, 67, 54, 0.8)',   // 12h
+                            'rgba(156, 39, 176, 0.8)'   // 24h
+                        ],
+                        borderColor: [
+                            'rgba(76, 175, 80, 1)',
+                            'rgba(255, 193, 7, 1)',
+                            'rgba(255, 152, 0, 1)',
+                            'rgba(244, 67, 54, 1)',
+                            'rgba(156, 39, 176, 1)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            title: {
+                                display: true,
+                                text: 'Failure Probability (%)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Forecast Horizon'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Anomaly Chart
+            const anomalyCtx = document.getElementById('anomalyChart').getContext('2d');
+            charts.anomaly = new Chart(anomalyCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Normal', 'Anomalous'],
+                    datasets: [{
+                        data: [95, 5],
+                        backgroundColor: [
+                            'rgba(76, 175, 80, 0.8)',
+                            'rgba(244, 67, 54, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(76, 175, 80, 1)',
+                            'rgba(244, 67, 54, 1)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load dashboard data
+        async function loadDashboardData() {
+            try {
+                // Load statistics
+                const statsResponse = await fetch('/api/dashboard/stats');
+                statsData = await statsResponse.json();
+                
+                updateActivityList(statsData);
+                updateLastUpdate();
+                
+                console.log('✅ Dashboard data loaded');
+            } catch (error) {
+                console.error('❌ Error loading dashboard data:', error);
+            }
+        }
+
+        // Handle file upload
+        async function handleFileUpload(event) {
+            event.preventDefault();
+            
+            const fileInput = document.getElementById('fileInput');
+            const uploadStatus = document.getElementById('uploadStatus');
+            const uploadMessage = document.getElementById('uploadMessage');
+            const submitBtn = event.target.querySelector('button[type="submit"]');
+            
+            // Validate file selection
+            if (!fileInput.files || fileInput.files.length === 0) {
+                uploadStatus.style.display = 'block';
+                uploadStatus.style.background = 'rgba(244, 67, 54, 0.2)';
+                uploadMessage.textContent = '❌ Please select a file to upload';
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            
+            // Validate file type
+            if (!file.name.endsWith('.csv')) {
+                uploadStatus.style.display = 'block';
+                uploadStatus.style.background = 'rgba(244, 67, 54, 0.2)';
+                uploadMessage.textContent = '❌ Please select a CSV file';
+                return;
+            }
+            
+            // Show uploading status
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ Uploading...';
+            uploadStatus.style.display = 'block';
+            uploadStatus.style.background = 'rgba(33, 150, 243, 0.2)';
+            uploadMessage.textContent = '📤 Uploading file...';
+            
+            try {
+                // Create form data
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                // Upload file
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (response.ok) {
+                    // Success
+                    uploadStatus.style.background = 'rgba(76, 175, 80, 0.2)';
+                    uploadMessage.textContent = '✅ File uploaded successfully! Analyzing data...';
+                    
+                    // Update the analysis data
+                    analysisData = result;
+                    updateDashboardWithAnalysis(result);
+                    
+                    // Reload dashboard stats to show new file
+                    await loadDashboardData();
+                    
+                    // Clear file input
+                    fileInput.value = '';
+                    
+                    // Update success message
+                    uploadMessage.textContent = '✅ Upload complete! Dashboard updated with new analysis.';
+                    
+                    // Hide status after 3 seconds
+                    setTimeout(() => {
+                        uploadStatus.style.display = 'none';
+                    }, 3000);
+                    
+                } else {
+                    // Error
+                    uploadStatus.style.background = 'rgba(244, 67, 54, 0.2)';
+                    uploadMessage.textContent = `❌ Error: ${result.error || 'Upload failed'}`;
+                }
+                
+            } catch (error) {
+                uploadStatus.style.background = 'rgba(244, 67, 54, 0.2)';
+                uploadMessage.textContent = `❌ Upload failed: ${error.message}`;
+                console.error('Upload error:', error);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '📤 Upload & Analyze';
+            }
+        }
+
+        // Analyze latest data
+        async function analyzeData() {
+            const btn = event.target;
+            btn.disabled = true;
+            btn.textContent = '🔄 Analyzing...';
+            
+            // Show loading state
+            document.getElementById('systemStatus').innerHTML = '<div class="loading-spinner"></div>';
+            document.getElementById('failureRisk').innerHTML = '<div class="loading-spinner"></div>';
+            document.getElementById('anomalyCount').innerHTML = '<div class="loading-spinner"></div>';
+            document.getElementById('rulValue').innerHTML = '<div class="loading-spinner"></div>';
+            
+            try {
+                const response = await fetch('/api/dashboard/analyze', {
+                    method: 'POST'
+                });
+                
+                analysisData = await response.json();
+                
+                if (analysisData.error) {
+                    // Show error in alert section
+                    document.getElementById('alertsList').innerHTML = `
+                        <div class="no-data">
+                            <p style="color: #f44336;"><strong>⚠️ Error:</strong> ${analysisData.error}</p>
+                            <p>Make sure you've uploaded data first</p>
+                            <a href="/upload" class="analyze-btn" style="background: #667eea;">📤 Upload Data</a>
+                        </div>
+                    `;
+                    // Reset cards
+                    document.getElementById('systemStatus').textContent = '--';
+                    document.getElementById('failureRisk').textContent = '--';
+                    document.getElementById('anomalyCount').textContent = '--';
+                    document.getElementById('rulValue').textContent = '--';
+                } else {
+                    updateDashboardWithAnalysis(analysisData);
+                    console.log('✅ Analysis complete');
+                }
+            } catch (error) {
+                console.error('❌ Error analyzing data:', error);
+                document.getElementById('alertsList').innerHTML = `
+                    <div class="no-data">
+                        <p style="color: #f44336;"><strong>⚠️ Connection Error</strong></p>
+                        <p>Could not connect to server. Please check if the application is running.</p>
+                        <button class="analyze-btn" onclick="analyzeData()">🔄 Try Again</button>
+                    </div>
+                `;
+                // Reset cards
+                document.getElementById('systemStatus').textContent = '--';
+                document.getElementById('failureRisk').textContent = '--';
+                document.getElementById('anomalyCount').textContent = '--';
+                document.getElementById('rulValue').textContent = '--';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔍 Analyze Latest Data';
+            }
+        }
+
+        // Update dashboard with analysis results
+        function updateDashboardWithAnalysis(data) {
+            // Update status cards
+            if (data.failure_prediction && data.failure_prediction.current_state) {
+                const current = data.failure_prediction.current_state;
+                const prob = current.probability;
+                
+                document.getElementById('failureRisk').textContent = prob + '%';
+                document.getElementById('failureRisk').className = 'status-value ' + 
+                    (prob > 70 ? 'status-critical' : prob > 40 ? 'status-warning' : 'status-normal');
+                document.getElementById('riskLevel').textContent = current.risk_level + ' Risk';
+                document.getElementById('systemStatus').textContent = current.status;
+                document.getElementById('systemStatus').className = 'status-value ' + 
+                    (current.status === 'CRITICAL' ? 'status-critical' : 
+                     current.status === 'WARNING' ? 'status-warning' : 'status-normal');
+            }
+
+            // Update anomaly card
+            if (data.anomaly_detection) {
+                const anomalies = data.anomaly_detection.total_anomalies || 0;
+                const pct = data.anomaly_detection.percentage || 0;
+                
+                document.getElementById('anomalyCount').textContent = anomalies;
+                document.getElementById('anomalyCount').className = 'status-value ' + 
+                    (anomalies > 10 ? 'status-critical' : anomalies > 0 ? 'status-warning' : 'status-normal');
+                document.getElementById('anomalyPercent').textContent = pct.toFixed(1) + '% of readings';
+                
+                // Update anomaly chart
+                const normal = 100 - pct;
+                charts.anomaly.data.datasets[0].data = [normal, pct];
+                charts.anomaly.update();
+            }
+
+            // Update RUL
+            if (data.failure_prediction && data.failure_prediction.remaining_useful_life) {
+                const rul = data.failure_prediction.remaining_useful_life;
+                document.getElementById('rulValue').textContent = rul.rul_hours + 'h';
+                document.getElementById('rulValue').className = 'status-value ' + 
+                    (rul.rul_hours < 12 ? 'status-critical' : rul.rul_hours < 24 ? 'status-warning' : 'status-normal');
+                document.getElementById('rulStatus').textContent = rul.status;
+            }
+
+            // Update failure trend chart
+            if (data.failure_prediction && data.failure_prediction.degradation_trend) {
+                const trend = data.failure_prediction.degradation_trend;
+                // Convert time_steps to hours (each step is 15 minutes)
+                const hoursLabels = trend.time_steps.map(step => (step * 0.25).toFixed(2) + 'h');
+                charts.failureTrend.data.labels = hoursLabels;
+                charts.failureTrend.data.datasets[0].data = trend.probabilities.map(p => (p * 100).toFixed(2));
+                charts.failureTrend.update();
+                console.log('✅ Failure trend chart updated with', trend.probabilities.length, 'data points');
+            }
+
+            // Update multi-horizon chart
+            if (data.failure_prediction && data.failure_prediction.multi_horizon_forecast) {
+                const horizons = data.failure_prediction.multi_horizon_forecast;
+                const labels = [];
+                const values = [];
+                
+                for (const [key, value] of Object.entries(horizons)) {
+                    labels.push(key);
+                    values.push((value.failure_probability * 100).toFixed(2));
+                }
+                
+                charts.horizon.data.labels = labels;
+                charts.horizon.data.datasets[0].data = values;
+                charts.horizon.update();
+            }
+
+            // Update alerts
+            if (data.recommendations) {
+                updateAlerts(data.recommendations);
+            }
+
+            // Update component health
+            updateComponentHealth(data);
+        }
+
+        // Update alerts section
+        function updateAlerts(recommendations) {
+            const alertsList = document.getElementById('alertsList');
+            
+            if (!recommendations || recommendations.length === 0) {
+                alertsList.innerHTML = '<div class="no-data">No active alerts</div>';
+                return;
+            }
+
+            let html = '';
+            recommendations.forEach(rec => {
+                const urgencyClass = 'alert-' + rec.urgency.toLowerCase();
+                const icon = rec.urgency === 'CRITICAL' ? '🚨' : 
+                            rec.urgency === 'HIGH' ? '⚠️' : 
+                            rec.urgency === 'MEDIUM' ? '⚡' : 
+                            rec.urgency === 'INFO' ? '💡' : '✓';
+                
+                html += `
+                    <div class="alert-item ${urgencyClass}">
+                        <div class="alert-icon">${icon}</div>
+                        <div class="alert-content">
+                            <div class="alert-title">${rec.type.replace(/_/g, ' ')}</div>
+                            <div class="alert-message">${rec.message}</div>
+                            <div class="alert-message"><strong>Action:</strong> ${rec.action}</div>
+                            ${rec.timeline ? `<div class="alert-time">Timeline: ${rec.timeline}</div>` : ''}
+                            ${rec.context ? `<div class="alert-message" style="font-style: italic; margin-top: 0.5rem;">${rec.context}</div>` : ''}
+                            ${rec.components_to_check ? `<div class="alert-message"><strong>Check:</strong> ${rec.components_to_check.join(', ')}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            alertsList.innerHTML = html;
+        }
+
+        // Update component health
+        function updateComponentHealth(data) {
+            const healthGrid = document.getElementById('healthGrid');
+            
+            // Simulate component health based on analysis
+            const components = [
+                { name: 'Compressor', status: 'operational', value: '98%' },
+                { name: 'Evaporator', status: 'operational', value: '95%' },
+                { name: 'Condenser', status: 'operational', value: '92%' },
+                { name: 'Fan Motors', status: 'operational', value: '97%' },
+                { name: 'Temperature Sensors', status: 'operational', value: '99%' },
+                { name: 'Humidity Sensors', status: 'operational', value: '96%' }
+            ];
+
+            // Adjust based on failure risk
+            if (data.failure_prediction && data.failure_prediction.current_state) {
+                const prob = data.failure_prediction.current_state.probability;
+                if (prob > 70) {
+                    components[0].status = 'degraded';
+                    components[0].value = '65%';
+                } else if (prob > 40) {
+                    components[0].status = 'degraded';
+                    components[0].value = '78%';
+                }
+            }
+
+            let html = '';
+            components.forEach(comp => {
+                const statusClass = comp.status === 'operational' ? 'status-operational' : 
+                                   comp.status === 'degraded' ? 'status-degraded' : 'status-failure';
+                const borderColor = comp.status === 'operational' ? '#4caf50' : 
+                                   comp.status === 'degraded' ? '#ff9800' : '#f44336';
+                
+                html += `
+                    <div class="health-item" style="border-color: ${borderColor}">
+                        <h4>${comp.name}</h4>
+                        <div class="health-value" style="color: ${borderColor}">${comp.value}</div>
+                        <span class="health-status ${statusClass}">${comp.status.toUpperCase()}</span>
+                    </div>
+                `;
+            });
+            
+            healthGrid.innerHTML = html;
+        }
+
+        // Update activity list
+        function updateActivityList(stats) {
+            const activityList = document.getElementById('activityList');
+            
+            if (!stats.recent_files || stats.recent_files.length === 0) {
+                activityList.innerHTML = '<div class="no-data">No recent activity</div>';
+                return;
+            }
+
+            let html = '';
+            stats.recent_files.forEach(file => {
+                const date = new Date(file.timestamp);
+                const timeStr = date.toLocaleTimeString();
+                const dateStr = date.toLocaleDateString();
+                
+                html += `
+                    <div class="activity-item">
+                        <div class="activity-text">
+                            📁 ${file.name} (${file.size_kb} KB)
+                        </div>
+                        <div class="activity-time">${dateStr} ${timeStr}</div>
+                    </div>
+                `;
+            });
+            
+            activityList.innerHTML = html;
+        }
+
+        // Update last update time
+        function updateLastUpdate() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString();
+            document.getElementById('lastUpdate').textContent = 'Updated: ' + timeStr;
+        }
+
+        // Refresh dashboard
+        function refreshDashboard() {
+            console.log('🔄 Refreshing dashboard...');
+            loadDashboardData();
+            if (analysisData) {
+                updateDashboardWithAnalysis(analysisData);
+            }
+        }
+    </script>
+</body>
+</html>

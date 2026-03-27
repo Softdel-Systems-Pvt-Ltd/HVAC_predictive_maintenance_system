@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Processing - HVAC Prediction</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 50px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .processing-icon {
+            font-size: 5em;
+            margin-bottom: 20px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        h1 {
+            color: #1a202c;
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .filename {
+            color: #667eea;
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 30px;
+        }
+
+        .progress-container {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 30px 0;
+        }
+
+        .progress-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            color: #4a5568;
+            font-size: 1.1em;
+        }
+
+        .progress-bar-bg {
+            background: #e2e8f0;
+            border-radius: 10px;
+            height: 30px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, #48bb78 0%, #38a169 100%);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            font-size: 0.9em;
+        }
+
+        .progress-text {
+            margin-top: 15px;
+            color: #2d3748;
+            font-size: 1.1em;
+            font-weight: 500;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #e2e8f0;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .success-icon {
+            font-size: 5em;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .download-btn {
+            display: none;
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+            color: white;
+            padding: 18px 50px;
+            border-radius: 8px;
+            font-size: 1.2em;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 25px rgba(72, 187, 120, 0.4);
+        }
+
+        .error-msg {
+            display: none;
+            background: #fed7d7;
+            color: #c53030;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #c53030;
+        }
+
+        .actions {
+            margin-top: 30px;
+            display: none;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .secondary-btn {
+            display: inline-block;
+            background: #edf2f7;
+            color: #2d3748;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .secondary-btn:hover {
+            background: #e2e8f0;
+            transform: translateY(-2px);
+        }
+
+        .eta {
+            color: #718096;
+            font-size: 0.95em;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="processing-icon" id="processingIcon">⚙️</div>
+            <div class="success-icon" id="successIcon">🎉</div>
+            <h1 id="statusTitle">Processing Your File...</h1>
+            <div class="filename">{{ filename }}</div>
+
+            <div class="progress-container">
+                <div class="progress-stats">
+                    <span>Progress: <strong id="currentRecord">0</strong> / <strong id="totalRecords">{{ total_records }}</strong></span>
+                    <span id="percentage">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div class="progress-bar" id="progressBar">
+                        <span id="progressPercent">0%</span>
+                    </div>
+                </div>
+                <div class="progress-text" id="progressText">
+                    Starting processing<span class="spinner"></span>
+                </div>
+                <div class="eta" id="eta"></div>
+            </div>
+
+            <div class="error-msg" id="errorMsg"></div>
+
+            <a href="#" class="download-btn" id="downloadBtn">
+                ⬇️ Download Processed File
+            </a>
+
+            <div class="actions" id="actions">
+                <a href="/batch" class="secondary-btn">Upload Another File</a>
+                <a href="/single" class="secondary-btn">Try Single Prediction</a>
+                <a href="/" class="secondary-btn">Back to Home</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const jobId = '{{ job_id }}';
+        const totalRecords = parseInt('{{ total_records }}', 10);
+        let startTime = Date.now();
+        let lastProgress = 0;
+
+        console.log('Job ID:', jobId);
+        console.log('Total Records:', totalRecords);
+
+        function updateProgress() {
+            fetch(`/progress/${jobId}`)
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Progress data:', data);
+                    
+                    if (data.status === 'processing') {
+                        const progress = data.progress || 0;
+                        const percentage = Math.round((progress / totalRecords) * 100);
+                        
+                        document.getElementById('currentRecord').textContent = progress;
+                        document.getElementById('percentage').textContent = percentage + '%';
+                        document.getElementById('progressBar').style.width = percentage + '%';
+                        document.getElementById('progressPercent').textContent = percentage + '%';
+                        
+                        // Calculate ETA
+                        if (progress > 0 && progress > lastProgress) {
+                            const elapsed = (Date.now() - startTime) / 1000; // seconds
+                            const rate = progress / elapsed; // records per second
+                            const remaining = totalRecords - progress;
+                            const etaSeconds = Math.round(remaining / rate);
+                            
+                            if (etaSeconds > 60) {
+                                const minutes = Math.floor(etaSeconds / 60);
+                                const seconds = etaSeconds % 60;
+                                document.getElementById('eta').textContent = 
+                                    `Estimated time remaining: ${minutes}m ${seconds}s`;
+                            } else {
+                                document.getElementById('eta').textContent = 
+                                    `Estimated time remaining: ${etaSeconds}s`;
+                            }
+                        }
+                        
+                        lastProgress = progress;
+                        document.getElementById('progressText').innerHTML = 
+                            `Processing record ${progress} of ${totalRecords}<span class="spinner"></span>`;
+                        
+                        setTimeout(updateProgress, 500);
+                    } else if (data.status === 'complete') {
+                        document.getElementById('progressBar').style.width = '100%';
+                        document.getElementById('progressPercent').textContent = '100%';
+                        document.getElementById('percentage').textContent = '100%';
+                        document.getElementById('currentRecord').textContent = totalRecords;
+                        document.getElementById('progressText').textContent = 
+                            '✓ Processing complete!';
+                        document.getElementById('eta').textContent = '';
+                        document.getElementById('processingIcon').style.display = 'none';
+                        document.getElementById('successIcon').style.display = 'block';
+                        document.getElementById('statusTitle').textContent = 
+                            'Processing Complete!';
+                        
+                        const downloadBtn = document.getElementById('downloadBtn');
+                        downloadBtn.href = data.download_path;
+                        downloadBtn.style.display = 'inline-block';
+                        document.getElementById('actions').style.display = 'flex';
+                    } else if (data.status === 'error') {
+                        document.getElementById('processingIcon').textContent = '❌';
+                        document.getElementById('statusTitle').textContent = 'Error Processing File';
+                        document.getElementById('progressText').textContent = '';
+                        document.getElementById('errorMsg').textContent = 
+                            'Error: ' + (data.error || 'Unknown error occurred');
+                        document.getElementById('errorMsg').style.display = 'block';
+                        document.getElementById('actions').style.display = 'flex';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching progress:', error);
+                    setTimeout(updateProgress, 1000);
+                });
+        }
+
+        // Start checking progress immediately
+        console.log('Starting progress tracking...');
+        updateProgress();
+    </script>
+</body>
+</html>

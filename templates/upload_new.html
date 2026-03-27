@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Data - HVAC Predictive Maintenance</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px 15px 0 0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .header a {
+            color: #667eea;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .upload-section {
+            background: white;
+            padding: 3rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 3rem;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: #f8f9fa;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f0f5;
+        }
+
+        .upload-area.dragover {
+            border-color: #10b981;
+            background: #ecfdf5;
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+        }
+
+        .upload-area h2 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+
+        .upload-area p {
+            color: #666;
+            margin-bottom: 1.5rem;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .select-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: transform 0.2s ease;
+        }
+
+        .select-button:hover {
+            transform: scale(1.05);
+        }
+
+        .file-info {
+            display: none;
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #f0f0f5;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .file-info h3 {
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+
+        .predict-button {
+            background: #10b981;
+            color: white;
+            padding: 1rem 2rem;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-top: 2rem;
+            width: 100%;
+            transition: all 0.3s ease;
+            display: none;
+        }
+
+        .predict-button:hover:not(:disabled) {
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(16, 185, 129, 0.3);
+        }
+
+        .predict-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+            background: white;
+            padding: 2rem;
+            border-radius: 0 0 15px 15px;
+            margin-top: 1rem;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-card h3 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .metric:last-child {
+            border-bottom: none;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 1rem;
+            border-radius: 15px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .status-critical {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .status-warning {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .status-normal {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+
+        .recommendation {
+            background: white;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #ef4444;
+        }
+
+        .recommendation.critical {
+            border-left-color: #dc2626;
+            background: #fef2f2;
+        }
+
+        .recommendation.warning {
+            border-left-color: #f59e0b;
+            background: #fffbeb;
+        }
+
+        .recommendation.info {
+            border-left-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .recommendation h4 {
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+
+        .recommendation p {
+            color: #666;
+            font-size: 0.9rem;
+            margin: 0.25rem 0;
+        }
+
+        .info-box {
+            background: #eff6ff;
+            border: 1px solid #3b82f6;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .info-box h3 {
+            color: #1e40af;
+            margin-bottom: 1rem;
+        }
+
+        .info-box ul {
+            color: #1e3a8a;
+            padding-left: 1.5rem;
+        }
+
+        .info-box li {
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📤 Upload HVAC Data</h1>
+            <p>Upload your HVAC sensor data for analysis</p>
+            <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                <a href="/">← Back to Home</a>
+                <a href="/dashboard">📊 Dashboard</a>
+            </div>
+        </div>
+
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <h2>Drag & Drop CSV File</h2>
+                <p>or click to browse</p>
+                <button class="select-button" onclick="document.getElementById('fileInput').click()">
+                    Select File
+                </button>
+                <input type="file" id="fileInput" accept=".csv" />
+            </div>
+
+            <div class="file-info" id="fileInfo">
+                <h3>📄 Selected File:</h3>
+                <p id="fileName"></p>
+                <p id="fileSize"></p>
+            </div>
+
+            <button class="predict-button" id="predictButton" onclick="uploadAndPredict()">
+                🚀 Analyze Data
+            </button>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing data... Please wait</p>
+            </div>
+
+            <div class="info-box">
+                <h3>ℹ️ Data Requirements</h3>
+                <ul>
+                    <li><strong>Format:</strong> CSV file only</li>
+                    <li><strong>Required Column:</strong> timestamp</li>
+                    <li><strong>Minimum Rows:</strong> 96 (24 hours of 15-minute intervals)</li>
+                    <li><strong>Numeric Columns:</strong> Temperature, humidity, pressure, power, etc.</li>
+                    <li><strong>Max File Size:</strong> 16 MB</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="results" id="results">
+            <!-- Results will be populated here -->
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+
+        // File input change handler
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            handleFileSelect(e.target.files[0]);
+        });
+
+        // Drag and drop handlers
+        const uploadArea = document.getElementById('uploadArea');
+
+        uploadArea.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.name.endsWith('.csv')) {
+                handleFileSelect(file);
+            } else {
+                alert('Please upload a CSV file');
+            }
+        });
+
+        function handleFileSelect(file) {
+            if (!file) return;
+
+            selectedFile = file;
+            
+            // Show file info
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = 
+                `Size: ${(file.size / 1024).toFixed(2)} KB`;
+            document.getElementById('fileInfo').style.display = 'block';
+            document.getElementById('predictButton').style.display = 'block';
+        }
+
+        async function uploadAndPredict() {
+            if (!selectedFile) {
+                alert('Please select a file first');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('predictButton').disabled = true;
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+
+            // Create form data
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            try {
+                // Upload and get predictions
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                // Hide loading
+                document.getElementById('loading').style.display = 'none';
+
+                if (response.ok) {
+                    displayResults(data);
+                } else {
+                    alert('Error: ' + (data.error || 'Unknown error occurred'));
+                    document.getElementById('predictButton').disabled = false;
+                }
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Failed to analyze data: ' + error.message);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('predictButton').disabled = false;
+            }
+        }
+
+        function displayResults(data) {
+            const resultsDiv = document.getElementById('results');
+            
+            let html = '<h2 style="color: #667eea; margin-bottom: 1.5rem;">📊 Analysis Results</h2>';
+
+            // Anomaly Detection Results
+            if (data.anomaly_detection && !data.anomaly_detection.error) {
+                const status = data.anomaly_detection.status || 'UNKNOWN';
+                const statusClass = status === 'ALERT' ? 'status-critical' : 'status-normal';
+                
+                html += `
+                    <div class="result-card">
+                        <h3>🔍 Anomaly Detection</h3>
+                        <div class="metric">
+                            <span>Status:</span>
+                            <span class="status-badge ${statusClass}">${status}</span>
+                        </div>
+                        <div class="metric">
+                            <span>Anomalies Detected:</span>
+                            <strong>${data.anomaly_detection.total_anomalies} (${data.anomaly_detection.percentage}%)</strong>
+                        </div>
+                        <div class="metric">
+                            <span>Average Score:</span>
+                            <strong>${data.anomaly_detection.average_score}</strong>
+                        </div>
+                        <div class="metric">
+                            <span>Max Score:</span>
+                            <strong>${data.anomaly_detection.max_score}</strong>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Failure Prediction Results
+            if (data.failure_prediction && !data.failure_prediction.error) {
+                const status = data.failure_prediction.status || 'UNKNOWN';
+                const statusClass = status === 'CRITICAL' ? 'status-critical' : 
+                                   status === 'WARNING' ? 'status-warning' : 'status-normal';
+                
+                html += `
+                    <div class="result-card">
+                        <h3>🎯 Failure Prediction</h3>
+                        <div class="metric">
+                            <span>Status:</span>
+                            <span class="status-badge ${statusClass}">${status}</span>
+                        </div>
+                        <div class="metric">
+                            <span>Failure Probability:</span>
+                            <strong>${data.failure_prediction.probability}%</strong>
+                        </div>
+                        <div class="metric">
+                            <span>Estimated Time to Failure:</span>
+                            <strong>${data.failure_prediction.time_to_failure_hours} hours</strong>
+                        </div>
+                        <div class="metric">
+                            <span>Risk Level:</span>
+                            <strong>${data.failure_prediction.risk_level}</strong>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Recommendations
+            if (data.recommendations && data.recommendations.length > 0) {
+                html += '<div class="result-card"><h3>💡 Recommendations</h3>';
+                
+                data.recommendations.forEach(rec => {
+                    const recClass = rec.urgency.toLowerCase();
+                    html += `
+                        <div class="recommendation ${recClass}">
+                            <h4>${rec.type}: ${rec.message}</h4>
+                            <p><strong>Action:</strong> ${rec.action}</p>
+                            ${rec.time_estimate ? `<p><strong>Time Estimate:</strong> ${rec.time_estimate}</p>` : ''}
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+            }
+
+            resultsDiv.innerHTML = html;
+            resultsDiv.style.display = 'block';
+
+            // Reset button
+            document.getElementById('predictButton').disabled = false;
+            document.getElementById('predictButton').textContent = '🔄 Analyze Another File';
+        }
+    </script>
+</body>
+</html>

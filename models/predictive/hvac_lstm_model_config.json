@@ -1,0 +1,39 @@
+{
+  "model_type": "lstm",
+  "input_shape": [
+    96,
+    16
+  ],
+  "output_shape": [
+    1
+  ],
+  "architecture": {
+    "architecture": "lstm",
+    "layers": [
+      {
+        "units": 64,
+        "dropout": 0.3,
+        "return_sequences": true
+      },
+      {
+        "units": 32,
+        "dropout": 0.3,
+        "return_sequences": false
+      }
+    ],
+    "dense_layers": [
+      {
+        "units": 16,
+        "activation": "relu"
+      }
+    ],
+    "output_activation": "sigmoid",
+    "optimizer": "adam",
+    "loss": "binary_crossentropy",
+    "metrics": [
+      "accuracy",
+      "precision",
+      "recall"
+    ]
+  }
+}

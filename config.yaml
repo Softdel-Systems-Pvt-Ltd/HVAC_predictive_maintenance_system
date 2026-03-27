@@ -1,0 +1,93 @@
+# HVAC Predictive Maintenance System Configuration
+
+# Data paths
+data:
+  raw_path: "c:\\Users\\suchitra.khoje\\Downloads\\HVAC_NE_EC_19-21.csv"
+  processed_dir: "data/processed"
+  features_dir: "data/features"
+
+# Model paths
+models:
+  anomaly_dir: "models/anomaly_detectors"
+  predictive_dir: "models/predictive"
+  scalers_dir: "models/scalers"
+
+# Data processing
+processing:
+  timestamp_col: "Timestamp"  # Updated to match actual CSV column name
+  resample_interval: "15min"  # 15 minutes
+  sequence_length: 96  # 24 hours of data (24 * 4)
+  prediction_horizon: 12  # 3 hours ahead (12 * 15min)
+  test_split: 0.2
+  validation_split: 0.1
+
+# Feature engineering
+features:
+  time_features: true
+  rolling_windows: [4, 16, 96]  # 1h, 4h, 24h
+  lag_periods: [1, 4, 16]  # 15min, 1h, 4h
+  rate_of_change: true
+  
+# Anomaly detection
+anomaly_detection:
+  contamination: 0.1  # Expected percentage of anomalies
+  algorithms:
+    - isolation_forest
+    - one_class_svm
+    - local_outlier_factor
+  ensemble_threshold: 2  # Minimum algorithms to flag as anomaly
+
+# LSTM model configuration
+lstm_model:
+  architecture: "lstm"  # lstm, gru, or cnn_lstm
+  layers:
+    - units: 64  # Reduced from 128 for memory efficiency
+      dropout: 0.3
+      return_sequences: true
+    - units: 32  # Reduced from 64
+      dropout: 0.3
+      return_sequences: false
+  dense_layers:
+    - units: 16  # Reduced from 32
+      activation: "relu"
+  output_activation: "sigmoid"
+  optimizer: "adam"
+  loss: "binary_crossentropy"
+  metrics: ["accuracy", "precision", "recall"]
+  
+# Training configuration
+training:
+  epochs: 50  # Reduced from 100 for faster training
+  batch_size: 64  # Increased from 32 for efficiency
+  early_stopping:
+    monitor: "val_loss"
+    patience: 15
+    restore_best_weights: true
+  reduce_lr:
+    monitor: "val_loss"
+    factor: 0.5
+    patience: 7
+    min_lr: 0.00001
+
+# Web application
+webapp:
+  host: "0.0.0.0"
+  port: 5000
+  debug: true
+  upload_folder: "uploads"
+  max_content_length: 16777216  # 16MB
+
+# Alert thresholds
+alerts:
+  critical: 0.8  # >80% failure probability
+  high: 0.6      # 60-80%
+  medium: 0.4    # 40-60%
+  low: 0.2       # 20-40%
+  
+# Maintenance recommendations
+maintenance:
+  time_thresholds:
+    critical: 1.0  # < 1 hour
+    high: 2.0      # < 2 hours
+    medium: 4.0    # < 4 hours
+    low: 8.0       # < 8 hours
