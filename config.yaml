@@ -30,12 +30,13 @@ features:
   
 # Anomaly detection
 anomaly_detection:
-  contamination: 0.1  # Expected percentage of anomalies
+  contamination: 0.05  # Expected percentage of anomalies (reduced from 0.1 to 0.05)
   algorithms:
     - isolation_forest
     - one_class_svm
     - local_outlier_factor
   ensemble_threshold: 2  # Minimum algorithms to flag as anomaly
+  score_threshold: 0.75  # Confidence threshold for anomaly (0-1)
 
 # LSTM model configuration
 lstm_model:

@@ -396,8 +396,24 @@ def generate_predictions(df):
             ensemble_pred, individual_pred = anomaly_detector.predict_ensemble(X_anomaly_scaled)
             scores = anomaly_detector.get_anomaly_scores(X_anomaly_scaled)
             
-            # Summarize results
-            n_anomalies = np.sum(ensemble_pred == -1)
+            # Apply confidence threshold to reduce false positives
+            score_threshold = config['anomaly_detection'].get('score_threshold', 0.75)
+            
+            # Calculate dynamic threshold based on score distribution
+            # Only flag as anomalies if score is in top 10% OR significantly above mean
+            score_mean = np.mean(scores['average'])
+            score_std = np.std(scores['average'])
+            score_90th = np.percentile(scores['average'], 90)
+            
+            # Use the more conservative threshold:
+            # Either static threshold OR 90th percentile OR mean + 2*std
+            adaptive_threshold = max(score_threshold, min(score_90th, score_mean + 2*score_std))
+            
+            # Only count as anomaly if both:
+            # 1. Ensemble voting says it's an anomaly (ensemble_pred == -1)
+            # 2. Average score exceeds adaptive threshold
+            high_confidence_anomalies = (ensemble_pred == -1) & (scores['average'] >= adaptive_threshold)
+            n_anomalies = np.sum(high_confidence_anomalies)
             anomaly_pct = (n_anomalies / len(ensemble_pred)) * 100
             
             results['anomaly_detection'] = {
@@ -405,19 +421,20 @@ def generate_predictions(df):
                 'percentage': round(anomaly_pct, 2),
                 'average_score': round(float(np.mean(scores['average'])), 3),
                 'max_score': round(float(np.max(scores['average'])), 3),
-                'status': 'ALERT' if n_anomalies > 0 else 'NORMAL'
+                'status': 'ALERT' if n_anomalies > 0 else 'NORMAL',
+                'confidence_threshold': round(float(adaptive_threshold), 3)
             }
             
-            # Add recommendations for anomalies
-            if n_anomalies > 0:
+            # Add recommendations for anomalies - only if significant
+            if n_anomalies > 0 and anomaly_pct > 5:  # Only alert if >5% anomalous
                 results['recommendations'].append({
                     'type': 'ANOMALY',
-                    'urgency': 'HIGH' if anomaly_pct > 10 else 'MEDIUM',
-                    'message': f'Detected {n_anomalies} anomalous readings ({anomaly_pct:.1f}%)',
+                    'urgency': 'HIGH' if anomaly_pct > 15 else 'MEDIUM',
+                    'message': f'Detected {n_anomalies} high-confidence anomalies ({anomaly_pct:.1f}%)',
                     'action': 'Investigate unusual sensor readings and verify equipment status'
                 })
             
-            print(f"  ✅ Detected {n_anomalies} anomalies ({anomaly_pct:.1f}%)")
+            print(f"  ✅ Detected {n_anomalies} high-confidence anomalies ({anomaly_pct:.1f}%)")
             
         except Exception as e:
             print(f"⚠️ Anomaly detection error: {e}")
@@ -595,14 +612,14 @@ def generate_predictions(df):
         anomaly_pct = results['anomaly_detection'].get('percentage', 0)
         failure_prob = results['failure_prediction'].get('current_state', {}).get('probability', 0)
         
-        # If high anomalies (>50%) but low failure risk (<30%), likely model mismatch
-        if anomaly_pct > 50 and failure_prob < 30:
+        # If moderate-to-high anomalies (>20%) but low failure risk (<20%), likely model mismatch
+        if anomaly_pct > 20 and failure_prob < 20:
             results['recommendations'].insert(0, {
                 'type': 'MODEL_NOTE',
                 'urgency': 'INFO',
-                'message': f'Note: High anomaly rate ({anomaly_pct:.0f}%) with low failure risk ({failure_prob:.1f}%)',
-                'action': '💡 This indicates anomaly detector may need retraining. Trust the Failure Risk % as your primary indicator for maintenance decisions.',
-                'context': 'Anomaly detector was trained on different data. System is likely healthy based on failure prediction.'
+                'message': f'Note: Moderate anomaly rate ({anomaly_pct:.0f}%) with low failure risk ({failure_prob:.1f}%)',
+                'action': '💡 This suggests anomaly detector may need retraining on current operating conditions. Trust the Failure Risk % as your primary indicator.',
+                'context': 'Anomaly detection is based on historical patterns. If conditions have changed, recalibration may be needed.'
             })
     
     # Convert all numpy types to Python native types for JSON serialization
